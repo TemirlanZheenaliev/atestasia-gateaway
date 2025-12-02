@@ -7,6 +7,13 @@
 - ✅ CORS конфигурацией
 - ✅ Глобальной обработкой ошибок
 
+## Что делает Gateway?
+
+**Gateway = Умный охранник для микросервисов**
+1. Проверяет пропуск (JWT токен) ✅
+2. Не пускает спамеров (Rate Limiting - макс 10 запросов/мин) 🚫
+3. Показывает дорогу (направляет к нужному микросервису) 🎯
+
 ## Технологии
 
 - Java 21
@@ -74,7 +81,11 @@ redis-cli ping
 
 ## Запуск приложения
 
-1. **Клонировать/открыть проект в IntelliJ IDEA**
+1. **Клонировать проект:**
+```bash
+git clone https://github.com/TemirlanZheenaliev/atestasia-gateaway.git
+cd atestasia-gateaway
+```
 
 2. **Убедиться что Redis запущен:**
 ```bash
@@ -94,7 +105,7 @@ mvn spring-boot:run
 
 4. **Проверить что приложение запустилось:**
 ```bash
-curl http://localhost:8080/actuator/health
+curl http://localhost:8090/actuator/health
 ```
 
 ## Использование API
@@ -102,7 +113,7 @@ curl http://localhost:8080/actuator/health
 ### 1. Регистрация пользователя
 
 ```bash
-curl -X POST http://localhost:8080/auth/register \
+curl -X POST http://localhost:8090/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -118,7 +129,7 @@ User registered successfully. Please login.
 ### 2. Вход (получение JWT токена)
 
 ```bash
-curl -X POST http://localhost:8080/auth/login \
+curl -X POST http://localhost:8090/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -139,7 +150,7 @@ curl -X POST http://localhost:8080/auth/login \
 ### 3. Проверка токена
 
 ```bash
-curl -X GET http://localhost:8080/auth/validate \
+curl -X GET http://localhost:8090/auth/validate \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 ```
 
@@ -147,10 +158,10 @@ curl -X GET http://localhost:8080/auth/validate \
 
 ```bash
 # Без токена - вернет 401 Unauthorized
-curl http://localhost:8080/api/users/123
+curl http://localhost:8090/api/users/123
 
 # С токеном - пропустит дальше
-curl http://localhost:8080/api/users/123 \
+curl http://localhost:8090/api/users/123 \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 ```
 
@@ -160,7 +171,7 @@ curl http://localhost:8080/api/users/123 \
 
 ```bash
 for i in {1..15}; do
-  curl -X POST http://localhost:8080/auth/login \
+  curl -X POST http://localhost:8090/auth/login \
     -H "Content-Type: application/json" \
     -d '{"username":"test","password":"test"}'
   echo ""
@@ -212,7 +223,7 @@ done
 
 ```yaml
 server:
-  port: 8080              # Порт Gateway
+  port: 8090              # Порт Gateway
 
 jwt:
   secret: [Base64 строка] # Секрет для подписи JWT
@@ -252,14 +263,14 @@ jwt:
 
 ### Actuator Endpoints:
 
-- **Health:** http://localhost:8080/actuator/health
-- **Gateway Routes:** http://localhost:8080/actuator/gateway/routes
-- **Metrics:** http://localhost:8080/actuator/metrics
+- **Health:** http://localhost:8090/actuator/health
+- **Gateway Routes:** http://localhost:8090/actuator/gateway/routes
+- **Metrics:** http://localhost:8090/actuator/metrics
 
 ### Проверка маршрутов:
 
 ```bash
-curl http://localhost:8080/actuator/gateway/routes | jq
+curl http://localhost:8090/actuator/gateway/routes | jq
 ```
 
 ## Тестирование в Postman
@@ -365,6 +376,11 @@ sudo systemctl start redis # Linux
 - Лучшие практики и паттерны
 
 Идеально для изучения Java и Spring!
+
+## Документация
+
+- **ОБЪЯСНЕНИЕ_ПРОЕКТА.md** - Подробное объяснение проекта с примерами
+- **ШПАРГАЛКА_ДЛЯ_АТТЕСТАЦИИ.md** - Краткая шпаргалка для аттестации
 
 ## Лицензия
 
