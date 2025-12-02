@@ -1,0 +1,211 @@
+spring:
+  # Имя приложения - используется для идентификации в логах и мониторинге
+  application:
+    name: gateway
+
+  # Конфигурация Redis (Reactive - реактивная, асинхронная)
+  # Redis используется для Rate Limiting (ограничения частоты запросов)
+  data:
+    redis:
+      host: localhost
+      # host - адрес сервера Redis
+      # localhost означает Redis на той же машине
+      # В продакшене обычно отдельный сервер
+
+      port: 6379
+      # port - порт Redis, по умолчанию 6379
+
+      password:
+      # password - пароль для подключения к Redis
+      # Оставьте пустым если Redis без пароля
+      # В продакшене ОБЯЗАТЕЛЬНО установите пароль!
+
+      lettuce:
+        # Lettuce - клиент для подключения к Redis
+        # Spring использует Lettuce по умолчанию (альтернатива - Jedis)
+        pool:
+          max-active: 8
+          # max-active - максимальное количество активных подключений в пуле
+          # 8 подключений обычно достаточно для средней нагрузки
+
+          max-idle: 8
+          # max-idle - максимальное количество неиспользуемых подключений
+          # Держим наготове для быстрого ответа
+
+          min-idle: 0
+          # min-idle - минимальное количество неиспользуемых подключений
+          # 0 = не держим неиспользуемые подключения постоянно
+
+  # Конфигурация Spring Cloud Gateway
+  # Gateway перенаправляет запросы к другим микросервисам
+  cloud:
+    gateway:
+      routes:
+        # routes - список маршрутов (routes)
+        # Каждый маршрут определяет куда перенаправлять запросы
+
+        # Маршрут для сервиса пользователей (пример)
+        - id: user-service
+          # id - уникальный идентификатор маршрута
+          # Используется для логирования и мониторинга
+
+          uri: http://localhost:8081
+          # uri - адрес целевого сервиса
+          # Сюда будут перенаправлены запросы
+          # В продакшене обычно доменное имя или service discovery
+
+          predicates:
+            # predicates - условия когда использовать этот маршрут
+            # Если условие выполнено - запрос идет по этому маршруту
+
+            - Path=/api/users/**
+            # Path - проверяет путь запроса
+            # /api/users/** - все пути начинающиеся с /api/users/
+            # ** означает любую глубину вложенности
+
+          filters:
+            # filters - преобразования запроса перед отправкой
+
+            - StripPrefix=2
+            # StripPrefix=2 - убирает первые 2 части пути
+            # /api/users/123 -> /123
+            # /api - первая часть, /users - вторая часть
+            # Целевой сервис получит только /123
+
+        # Маршрут для сервиса продуктов (пример)
+        - id: product-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/products/**
+          filters:
+            - StripPrefix=2
+            # /api/products/list -> целевой сервис получит /list
+
+        # Маршрут для сервиса заказов (пример)
+        - id: order-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - StripPrefix=2
+
+      # Глобальная конфигурация CORS (Cross-Origin Resource Sharing)
+      # CORS позволяет браузерам делать запросы с других доменов
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            # '[/**]' - применяется ко всем путям
+
+            allowedOrigins: "*"
+            # allowedOrigins - какие домены могут делать запросы
+            # "*" - разрешить ВСЕ домены (небезопасно для продакшена!)
+            # В продакшене указать конкретные: "https://myapp.com"
+
+            allowedMethods:
+              # allowedMethods - разрешенные HTTP методы
+              - GET      # Получение данных
+              - POST     # Создание данных
+              - PUT      # Обновление данных
+              - DELETE   # Удаление данных
+              - OPTIONS  # Предзапрос CORS (обязательно!)
+
+            allowedHeaders: "*"
+            # allowedHeaders - разрешенные заголовки запроса
+            # "*" - все заголовки (включая Authorization)
+
+            allowCredentials: false
+            # allowCredentials - разрешить отправку cookies
+            # false потому что используем JWT (не cookies)
+            # Если true - нельзя использовать "*" в allowedOrigins!
+
+  # Конфигурация Spring Security (базовая)
+  # Мы используем свою конфигурацию в SecurityConfig
+  security:
+    user:
+      name: admin
+      # Имя пользователя для HTTP Basic Auth (мы отключили)
+
+      password: admin
+      # Пароль для HTTP Basic Auth
+      # В продакшене ОБЯЗАТЕЛЬНО изменить!
+
+# Конфигурация сервера
+server:
+  port: 8090
+  # port - порт на котором запускается Gateway
+  # 8090 - порт для веб приложений (изменен с 8080 т.к. 8080 занят)
+  # Gateway будет доступен по http://localhost:8090
+
+# Конфигурация JWT токенов
+jwt:
+  secret: YXNkYXNkYXNkYXNkYXNkYXNkYXNkYXNkYXNkYXNkYXNkYXNkYXNkYXNkYXNk
+  # secret - секретный ключ для подписи JWT токенов
+  # Это Base64 закодированная строка
+  # ВАЖНО: В продакшене использовать ДРУГОЙ секрет!
+  # Сгенерировать можно так: echo -n "my-super-secret-key-change-in-production" | base64
+  # НИКОГДА не коммитьте реальный секрет в Git!
+  # Используйте переменные окружения: ${JWT_SECRET:default-value}
+
+  expiration: 3600000
+  # expiration - время жизни токена в миллисекундах
+  # 3600000 миллисекунд = 3600 секунд = 60 минут = 1 час
+  # После этого времени токен станет недействительным
+  # Расчет: секунды * 1000 = миллисекунды
+  # 30 минут = 1800000, 24 часа = 86400000
+
+# Конфигурация Actuator (мониторинг и управление)
+# Actuator предоставляет endpoints для проверки здоровья приложения
+management:
+  endpoints:
+    # endpoints - различные точки мониторинга
+    web:
+      exposure:
+        include: health,info,metrics,gateway
+        # include - какие endpoints открыть
+        # health - проверка здоровья (/actuator/health)
+        # info - информация о приложении (/actuator/info)
+        # metrics - метрики производительности (/actuator/metrics)
+        # gateway - информация о маршрутах (/actuator/gateway/routes)
+
+  endpoint:
+    health:
+      show-details: always
+      # show-details - показывать детали здоровья
+      # always - всегда показывать (даже без аутентификации)
+      # В продакшене лучше "when-authorized" - только авторизованным
+
+    gateway:
+      enabled: true
+      # enabled - включить gateway endpoint
+      # Позволяет просматривать и управлять маршрутами через API
+
+# Конфигурация логирования
+# Логи помогают отслеживать работу приложения и находить ошибки
+logging:
+  level:
+    # level - уровень детализации логов
+    # Уровни (от самого детального):
+    # TRACE > DEBUG > INFO > WARN > ERROR
+
+    root: INFO
+    # root - уровень для всех логов по умолчанию
+    # INFO - показывать информационные сообщения и выше (INFO, WARN, ERROR)
+    # Скрывает DEBUG и TRACE
+
+    com.temirlan.gateway: DEBUG
+    # Для нашего пакета включаем DEBUG уровень
+    # DEBUG - покажет детальную информацию о работе нашего кода
+    # Полезно для разработки и отладки
+
+    org.springframework.cloud.gateway: DEBUG
+    # DEBUG для Gateway
+    # Показывает как работает маршрутизация запросов
+    # Видно какие фильтры применяются, куда идут запросы
+
+    org.springframework.security: DEBUG
+    # DEBUG для Security
+    # Показывает процесс аутентификации и авторизации
+    # Полезно для отладки проблем с доступом
+
+    # В продакшене лучше использовать INFO или WARN
+    # DEBUG генерирует много логов и может замедлить приложение
