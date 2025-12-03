@@ -29,6 +29,13 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 // SecurityWebFilterChain - цепочка фильтров безопасности
 // Определяет какие запросы проверять, а какие пропускать
 
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.CorsConfigurationSource;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+// Импорты для настройки CORS
+
+import java.util.Arrays;
+
 /**
  * Конфигурация Spring Security для Gateway
  * Настраивает правила безопасности и кодирование паролей
@@ -68,6 +75,11 @@ public class SecurityConfig {
                 // 2. Gateway обычно работает с API (не с браузерными формами)
                 // 3. REST API обычно stateless - не хранит сессии
                 // В браузерных приложениях с cookies CSRF ОБЯЗАТЕЛЕН!
+
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                // CORS (Cross-Origin Resource Sharing) - разделение ресурсов между источниками
+                // Включаем CORS с нашей конфигурацией
+                // Это необходимо для работы фронтенда с другого порта
 
                 .authorizeExchange(exchange -> exchange
                         // authorizeExchange - настройка правил авторизации
@@ -131,5 +143,33 @@ public class SecurityConfig {
         // Пример использования:
         // String hashed = passwordEncoder.encode("myPassword123");
         // boolean matches = passwordEncoder.matches("myPassword123", hashed);
+    }
+
+    /**
+     * Настройка CORS для всех endpoints
+     * Разрешает запросы с фронтенда на другом порту
+     * @return источник конфигурации CORS
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        // Разрешаем запросы с любых источников (в продакшене указать конкретные домены!)
+        configuration.setAllowedOriginPatterns(Arrays.asList("*"));
+
+        // Разрешаем все HTTP методы
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+
+        // Разрешаем все заголовки
+        configuration.setAllowedHeaders(Arrays.asList("*"));
+
+        // Разрешаем отправку credentials (cookies, authorization headers)
+        configuration.setAllowCredentials(true);
+
+        // Применяем конфигурацию ко всем путям
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
     }
 }

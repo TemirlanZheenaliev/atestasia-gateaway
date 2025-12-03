@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Gateway Test Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .response {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            display: none;
+        }
+
+        .response.success {
+            background: #d4edda;
+            border: 2px solid #28a745;
+            color: #155724;
+            display: block;
+        }
+
+        .response.error {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+            color: #721c24;
+            display: block;
+        }
+
+        .token-info {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .token-info.show {
+            display: block;
+        }
+
+        .token-info h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .token-info p {
+            color: #856404;
+            word-break: break-all;
+            margin: 5px 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .method-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .method-get {
+            background: #28a745;
+            color: white;
+        }
+
+        .method-post {
+            background: #007bff;
+            color: white;
+        }
+
+        .method-put {
+            background: #ffc107;
+            color: black;
+        }
+
+        .method-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 API Gateway Test Client</h1>
+
+        <!-- Информация о токене -->
+        <div class="token-info" id="tokenInfo">
+            <h3>🔐 Сохраненный токен</h3>
+            <p><strong>Username:</strong> <span id="savedUsername"></span></p>
+            <p><strong>Token:</strong> <span id="savedToken"></span></p>
+            <button onclick="clearToken()">Очистить токен</button>
+        </div>
+
+        <!-- Аутентификация -->
+        <div class="card">
+            <h2>🔑 Аутентификация</h2>
+            <div class="grid">
+                <!-- Регистрация -->
+                <div>
+                    <h3><span class="method-badge method-post">POST</span>/auth/register</h3>
+                    <div class="form-group">
+                        <label>Username:</label>
+                        <input type="text" id="registerUsername" placeholder="Введите username">
+                    </div>
+                    <div class="form-group">
+                        <label>Password:</label>
+                        <input type="password" id="registerPassword" placeholder="Введите password">
+                    </div>
+                    <button onclick="register()">Регистрация</button>
+                    <div class="response" id="registerResponse"></div>
+                </div>
+
+                <!-- Логин -->
+                <div>
+                    <h3><span class="method-badge method-post">POST</span>/auth/login</h3>
+                    <div class="form-group">
+                        <label>Username:</label>
+                        <input type="text" id="loginUsername" placeholder="Введите username">
+                    </div>
+                    <div class="form-group">
+                        <label>Password:</label>
+                        <input type="password" id="loginPassword" placeholder="Введите password">
+                    </div>
+                    <button onclick="login()">Войти</button>
+                    <div class="response" id="loginResponse"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Валидация токена -->
+        <div class="card">
+            <h2>✅ Валидация токена</h2>
+            <h3><span class="method-badge method-get">GET</span>/auth/validate</h3>
+            <button onclick="validateToken()">Проверить токен</button>
+            <div class="response" id="validateResponse"></div>
+        </div>
+
+        <!-- Тестирование маршрутов -->
+        <div class="card">
+            <h2>🛣️ Тестирование маршрутов Gateway</h2>
+
+            <div class="form-group">
+                <label>Метод:</label>
+                <select id="routeMethod" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px;">
+                    <option value="GET">GET</option>
+                    <option value="POST">POST</option>
+                    <option value="PUT">PUT</option>
+                    <option value="DELETE">DELETE</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>URL (например: /api/users/123):</label>
+                <input type="text" id="routeUrl" placeholder="/api/users/1" value="/api/users/1">
+            </div>
+
+            <div class="form-group">
+                <label>Тело запроса (JSON, для POST/PUT):</label>
+                <textarea id="routeBody" placeholder='{"name": "John", "email": "john@example.com"}'></textarea>
+            </div>
+
+            <button onclick="testRoute()">Отправить запрос</button>
+            <button onclick="testRoute(false)">Отправить без токена</button>
+            <div class="response" id="routeResponse"></div>
+        </div>
+
+        <!-- Дополнительные примеры -->
+        <div class="card">
+            <h2>📚 Быстрые тесты</h2>
+            <div class="grid">
+                <div>
+                    <h3>User Service</h3>
+                    <button onclick="quickTest('GET', '/api/users/1')">GET /api/users/1</button>
+                    <button onclick="quickTest('GET', '/api/users/list')">GET /api/users/list</button>
+                </div>
+                <div>
+                    <h3>Product Service</h3>
+                    <button onclick="quickTest('GET', '/api/products/1')">GET /api/products/1</button>
+                    <button onclick="quickTest('GET', '/api/products/list')">GET /api/products/list</button>
+                </div>
+                <div>
+                    <h3>Order Service</h3>
+                    <button onclick="quickTest('GET', '/api/orders/1')">GET /api/orders/1</button>
+                    <button onclick="quickTest('GET', '/api/orders/list')">GET /api/orders/list</button>
+                </div>
+            </div>
+            <div class="response" id="quickTestResponse"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8090';
+        let currentToken = null;
+        let currentUsername = null;
+
+        // Загрузка токена из localStorage при загрузке страницы
+        window.onload = function() {
+            const savedToken = localStorage.getItem('jwt_token');
+            const savedUsername = localStorage.getItem('username');
+            if (savedToken && savedUsername) {
+                currentToken = savedToken;
+                currentUsername = savedUsername;
+                showTokenInfo();
+            }
+        };
+
+        function showTokenInfo() {
+            document.getElementById('tokenInfo').classList.add('show');
+            document.getElementById('savedUsername').textContent = currentUsername;
+            document.getElementById('savedToken').textContent = currentToken.substring(0, 50) + '...';
+        }
+
+        function clearToken() {
+            currentToken = null;
+            currentUsername = null;
+            localStorage.removeItem('jwt_token');
+            localStorage.removeItem('username');
+            document.getElementById('tokenInfo').classList.remove('show');
+            showResponse('validateResponse', 'Токен очищен', 'success');
+        }
+
+        function showResponse(elementId, data, type = 'success') {
+            const element = document.getElementById(elementId);
+            element.textContent = typeof data === 'object' ? JSON.stringify(data, null, 2) : data;
+            element.className = 'response ' + type;
+        }
+
+        async function register() {
+            const username = document.getElementById('registerUsername').value;
+            const password = document.getElementById('registerPassword').value;
+
+            if (!username || !password) {
+                showResponse('registerResponse', 'Заполните все поля!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.text();
+
+                if (response.ok) {
+                    showResponse('registerResponse', data, 'success');
+                } else {
+                    showResponse('registerResponse', `Ошибка: ${data}`, 'error');
+                }
+            } catch (error) {
+                showResponse('registerResponse', `Ошибка сети: ${error.message}`, 'error');
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (!username || !password) {
+                showResponse('loginResponse', 'Заполните все поля!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    currentToken = data.token;
+                    currentUsername = data.username;
+
+                    // Сохраняем токен в localStorage
+                    localStorage.setItem('jwt_token', currentToken);
+                    localStorage.setItem('username', currentUsername);
+
+                    showTokenInfo();
+                    showResponse('loginResponse', data, 'success');
+                } else {
+                    const error = await response.text();
+                    showResponse('loginResponse', `Ошибка: ${error}`, 'error');
+                }
+            } catch (error) {
+                showResponse('loginResponse', `Ошибка сети: ${error.message}`, 'error');
+            }
+        }
+
+        async function validateToken() {
+            if (!currentToken) {
+                showResponse('validateResponse', 'Сначала выполните вход!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/validate`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`
+                    }
+                });
+
+                const data = await response.text();
+
+                if (response.ok) {
+                    showResponse('validateResponse', data, 'success');
+                } else {
+                    showResponse('validateResponse', `Ошибка: ${data}`, 'error');
+                }
+            } catch (error) {
+                showResponse('validateResponse', `Ошибка сети: ${error.message}`, 'error');
+            }
+        }
+
+        async function testRoute(useToken = true) {
+            const method = document.getElementById('routeMethod').value;
+            const url = document.getElementById('routeUrl').value;
+            const body = document.getElementById('routeBody').value;
+
+            if (!url) {
+                showResponse('routeResponse', 'Введите URL!', 'error');
+                return;
+            }
+
+            if (useToken && !currentToken) {
+                showResponse('routeResponse', 'Сначала выполните вход!', 'error');
+                return;
+            }
+
+            try {
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                };
+
+                if (useToken && currentToken) {
+                    options.headers['Authorization'] = `Bearer ${currentToken}`;
+                }
+
+                if ((method === 'POST' || method === 'PUT') && body) {
+                    options.body = body;
+                }
+
+                const response = await fetch(`${API_BASE}${url}`, options);
+
+                let data;
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    data = await response.text();
+                }
+
+                const result = {
+                    status: response.status,
+                    statusText: response.statusText,
+                    data: data
+                };
+
+                if (response.ok) {
+                    showResponse('routeResponse', result, 'success');
+                } else {
+                    showResponse('routeResponse', result, 'error');
+                }
+            } catch (error) {
+                showResponse('routeResponse', `Ошибка: ${error.message}\n\nВозможно сервис по этому адресу не запущен.`, 'error');
+            }
+        }
+
+        async function quickTest(method, url) {
+            document.getElementById('routeMethod').value = method;
+            document.getElementById('routeUrl').value = url;
+
+            if (!currentToken) {
+                showResponse('quickTestResponse', 'Сначала выполните вход!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}${url}`, {
+                    method: method,
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`,
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                let data;
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    data = await response.text();
+                }
+
+                const result = {
+                    url: url,
+                    method: method,
+                    status: response.status,
+                    statusText: response.statusText,
+                    data: data
+                };
+
+                if (response.ok) {
+                    showResponse('quickTestResponse', result, 'success');
+                } else {
+                    showResponse('quickTestResponse', result, 'error');
+                }
+            } catch (error) {
+                showResponse('quickTestResponse', `Ошибка: ${error.message}\n\nВозможно сервис по этому адресу не запущен (${url})`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
